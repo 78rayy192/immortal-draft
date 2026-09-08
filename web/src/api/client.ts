@@ -57,8 +57,3 @@ export async function fetchGuilds(): Promise<Guild[]> {
   const data = await request<GuildsResponse>('/api/guilds')
   return Array.isArray(data) ? data : (data.guilds ?? [])
 }
-
-export const MOCK_GUILDS: Guild[] = [
-  { id: 'demo-1', name: 'Demo Guild', member_count: 42 },
-  { id: 'demo-2', name: 'Immortal Test Server', member_count: 128 },
-]

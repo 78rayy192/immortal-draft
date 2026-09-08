@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ApiUnavailableError,
-  MOCK_GUILDS,
   fetchBotStatus,
   fetchGuilds,
   fetchHealth,
@@ -33,7 +32,6 @@ export function DashboardPage() {
   const [botOnline, setBotOnline] = useState(false)
   const [botDetails, setBotDetails] = useState<string[]>([])
   const [guilds, setGuilds] = useState<Guild[]>([])
-  const [guildSource, setGuildSource] = useState<'api' | 'mock'>('mock')
   const [selectedGuild, setSelectedGuild] = useState('')
   const [updatedAt, setUpdatedAt] = useState<string | null>(null)
 
@@ -46,18 +44,10 @@ export function DashboardPage() {
       const status = await fetchBotStatus()
 
       let nextGuilds: Guild[] = []
-      let nextSource: 'api' | 'mock' = 'mock'
-
       try {
         nextGuilds = await fetchGuilds()
-        if (nextGuilds.length > 0) {
-          nextSource = 'api'
-        } else {
-          nextGuilds = MOCK_GUILDS
-        }
       } catch {
-        nextGuilds = MOCK_GUILDS
-        nextSource = 'mock'
+        nextGuilds = []
       }
 
       const online = isBotOnline(status)
@@ -80,7 +70,6 @@ export function DashboardPage() {
       setBotOnline(online)
       setBotDetails(details)
       setGuilds(nextGuilds)
-      setGuildSource(nextSource)
       setSelectedGuild((prev) => {
         if (prev && nextGuilds.some((g) => String(g.id) === prev)) return prev
         return nextGuilds[0] ? String(nextGuilds[0].id) : ''
@@ -91,9 +80,8 @@ export function DashboardPage() {
       setApiOk(false)
       setBotOnline(false)
       setBotDetails([])
-      setGuilds(MOCK_GUILDS)
-      setGuildSource('mock')
-      setSelectedGuild(String(MOCK_GUILDS[0].id))
+      setGuilds([])
+      setSelectedGuild('')
       setLoadState('offline')
       setErrorMessage(
         error instanceof ApiUnavailableError
@@ -126,15 +114,18 @@ export function DashboardPage() {
       <div className="dashboard__main">
         <header className="dashboard__top">
           <div>
-            <p className="dashboard__eyebrow">Frontend #2 · Влад</p>
             <h1>{section === 'settings' ? 'Настройки' : 'Обзор'}</h1>
           </div>
           <div className="dashboard__actions">
             <button type="button" className="btn btn--ghost" onClick={() => void load()}>
               Обновить
             </button>
-            <Link className="btn btn--ghost" to="/">
-              На лендинг
+            <Link
+              className="btn btn--ghost"
+              to="/"
+              onClick={() => setSection('overview')}
+            >
+              На главную
             </Link>
           </div>
         </header>
@@ -152,16 +143,11 @@ export function DashboardPage() {
         {section === 'settings' ? (
           <section className="panel">
             <h2>Настройки</h2>
-            <p className="muted">
-              Заглушка на неделю 1. На неделе 2 здесь появятся toggle и save
-              настроек гильдии.
-            </p>
             <GuildSelector
               guilds={guilds}
               value={selectedGuild}
               onChange={setSelectedGuild}
-              source={guildSource}
-              disabled={loadState === 'loading'}
+              disabled={loadState === 'loading' || loadState === 'offline'}
             />
           </section>
         ) : (
@@ -207,8 +193,7 @@ export function DashboardPage() {
               guilds={guilds}
               value={selectedGuild}
               onChange={setSelectedGuild}
-              source={guildSource}
-              disabled={loadState === 'loading'}
+              disabled={loadState === 'loading' || loadState === 'offline'}
             />
           </>
         )}

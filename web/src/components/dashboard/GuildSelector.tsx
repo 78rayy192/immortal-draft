@@ -4,7 +4,6 @@ type GuildSelectorProps = {
   guilds: Guild[]
   value: string
   onChange: (id: string) => void
-  source: 'api' | 'mock'
   disabled?: boolean
 }
 
@@ -12,16 +11,12 @@ export function GuildSelector({
   guilds,
   value,
   onChange,
-  source,
   disabled,
 }: GuildSelectorProps) {
   return (
     <section className="guild-panel">
       <div className="guild-panel__head">
         <h2>Сервер</h2>
-        <span className="guild-panel__source">
-          {source === 'api' ? 'данные из API' : 'мок-данные'}
-        </span>
       </div>
 
       <label className="guild-panel__label" htmlFor="guild-select">

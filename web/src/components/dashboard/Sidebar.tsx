@@ -1,14 +1,11 @@
 type NavItem = {
   id: string
   label: string
-  soon?: boolean
 }
 
 const NAV: NavItem[] = [
   { id: 'overview', label: 'Обзор' },
   { id: 'settings', label: 'Настройки' },
-  { id: 'moderation', label: 'Модерация', soon: true },
-  { id: 'tickets', label: 'Тикеты', soon: true },
 ]
 
 type SidebarProps = {
@@ -34,12 +31,10 @@ export function Sidebar({ active, onNavigate }: SidebarProps) {
             <button
               key={item.id}
               type="button"
-              className={`sidebar__link${isActive ? ' is-active' : ''}${item.soon ? ' is-soon' : ''}`}
-              disabled={item.soon}
+              className={`sidebar__link${isActive ? ' is-active' : ''}`}
               onClick={() => onNavigate(item.id)}
             >
               <span>{item.label}</span>
-              {item.soon ? <span className="sidebar__badge">скоро</span> : null}
             </button>
           )
         })}

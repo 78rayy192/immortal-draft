@@ -93,32 +93,6 @@ p {
   background: var(--bg-elevated);
 }
 
-.home-stub {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 18vh 1.5rem 3rem;
-  display: grid;
-  gap: 1rem;
-}
-
-.home-stub__brand {
-  color: var(--accent);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 0.85rem;
-}
-
-.home-stub h1 {
-  font-size: clamp(2rem, 5vw, 3rem);
-  line-height: 1.1;
-}
-
-.home-stub .btn {
-  width: fit-content;
-  margin-top: 0.5rem;
-}
-
 .dashboard {
   display: grid;
   grid-template-columns: 260px 1fr;
@@ -190,18 +164,6 @@ p {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
-.sidebar__link.is-soon {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.sidebar__badge {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
 .dashboard__main {
   padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 2.5rem;
   display: grid;
@@ -215,12 +177,6 @@ p {
   justify-content: space-between;
   gap: 1rem;
   align-items: end;
-}
-
-.dashboard__eyebrow {
-  color: var(--muted);
-  font-size: 0.85rem;
-  margin-bottom: 0.35rem;
 }
 
 .dashboard__top h1 {
@@ -326,11 +282,6 @@ p {
   gap: 0.75rem;
   align-items: center;
   margin-bottom: 1rem;
-}
-
-.guild-panel__source {
-  color: var(--muted);
-  font-size: 0.8rem;
 }
 
 .guild-panel__label {

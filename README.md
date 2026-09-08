@@ -2,7 +2,7 @@
 
 Discord-бот + сайт + API.
 
-## Frontend (неделя 1)
+## Frontend
 
 ```bash
 cd web
@@ -10,7 +10,6 @@ npm install
 npm run dev
 ```
 
-Сайт: http://127.0.0.1:5173  
-Дашборд (Влад): http://127.0.0.1:5173/dashboard
+Сайт / дашборд: http://127.0.0.1:5173
 
-API ожидается на `http://127.0.0.1:8000` (`/api/health`, `/api/status`, `/api/guilds`).
+API: `http://127.0.0.1:8000` (`/api/health`, `/api/status`, `/api/guilds`).
