@@ -1,32 +1,42 @@
-# React + TypeScript + Vite
+# Frontend — Immortal Draft
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Сайт на **React + Vite + TypeScript**.
 
-Currently, two official plugins are available:
+Сейчас в этой ветке сделан **дашборд** (Влад): статусы API/бота и выбор сервера.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Запуск
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cd web
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Открой: http://127.0.0.1:5173
+
+## Что смотреть
+
+- `/` и `/dashboard` — дашборд
+- Статус API: `GET /api/health`
+- Статус бота: `GET /api/status`
+- Список серверов: `GET /api/guilds`
+
+API должен быть на `http://127.0.0.1:8000`.  
+Если API выключен, на дашборде будет сообщение **«API недоступен»**.
+
+## Структура
+
+```
+web/src/
+  api/client.ts              — запросы к API
+  components/dashboard/      — сайдбар, статусы, селектор сервера
+  pages/DashboardPage.tsx    — страница дашборда
+```
+
+## Команды
+
+| Команда | Что делает |
+|---------|------------|
+| `npm run dev` | локальный сервер |
+| `npm run build` | сборка |
+| `npm run preview` | посмотреть сборку |
