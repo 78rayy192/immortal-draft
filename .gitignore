@@ -1,0 +1,14 @@
+# База данных
+*.db
+immortal.db
+
+# Виртуальное окружение
+.venv/
+venv/
+
+# Кэш Python
+__pycache__/
+*.pyc
+
+# Секреты
+.env
