@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { ModulesSection } from '../components/ModulesSection'
+import { HowToConnect } from '../components/HowToConnect'
 
 const FEATURES = [
   {
@@ -65,6 +67,10 @@ export function LandingPage() {
           ))}
         </div>
       </section>
+
+      <ModulesSection />
+      
+      <HowToConnect />
 
       <footer className="landing__footer">
         <p>© {new Date().getFullYear()} Immortal Draft</p>
