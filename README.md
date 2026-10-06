@@ -2,6 +2,11 @@
 
 Discord-бот + сайт + API.
 
+## ТЗ
+
+- Неделя 1: [`TZ1week.pdf`](./TZ1week.pdf)
+- Неделя 2: [`TZ2week.md`](./TZ2week.md)
+
 ## Frontend
 
 ```bash
