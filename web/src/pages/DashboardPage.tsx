@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ApiUnavailableError,
+  describeApiError,
   fetchBotStatus,
   fetchGuilds,
   fetchHealth,
   type Guild,
 } from '../api/client'
 import { GuildSelector } from '../components/dashboard/GuildSelector'
+import { GuildSettingsPanel } from '../components/dashboard/GuildSettingsPanel'
 import { Sidebar } from '../components/dashboard/Sidebar'
 import { StatusCard } from '../components/dashboard/StatusCard'
 
 type LoadState = 'loading' | 'ready' | 'offline'
+
+const AUTO_REFRESH_MS = 20_000
 
 function isBotOnline(data: {
   online?: boolean
@@ -47,9 +50,11 @@ export function DashboardPage() {
   const [selectedGuild, setSelectedGuild] = useState('')
   const [updatedAt, setUpdatedAt] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
-    setLoadState('loading')
-    setErrorMessage(null)
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoadState('loading')
+      setErrorMessage(null)
+    }
 
     try {
       const health = await fetchHealth()
@@ -87,6 +92,7 @@ export function DashboardPage() {
         return nextGuilds[0] ? String(nextGuilds[0].id) : ''
       })
       setUpdatedAt(new Date().toLocaleTimeString('ru-RU'))
+      setErrorMessage(null)
       setLoadState('ready')
     } catch (error) {
       setApiOk(false)
@@ -95,18 +101,18 @@ export function DashboardPage() {
       setGuilds([])
       setSelectedGuild('')
       setLoadState('offline')
-      setErrorMessage(
-        error instanceof ApiUnavailableError
-          ? error.message
-          : 'API недоступен',
-      )
+      setErrorMessage(describeApiError(error))
       setUpdatedAt(new Date().toLocaleTimeString('ru-RU'))
     }
   }, [])
 
   useEffect(() => {
     void load()
+    const timer = window.setInterval(() => void load(true), AUTO_REFRESH_MS)
+    return () => window.clearInterval(timer)
   }, [load])
+
+  const selectedGuildName = guilds.find((g) => String(g.id) === selectedGuild)?.name
 
   const apiTone =
     loadState === 'loading' ? 'loading' : apiOk ? 'ok' : 'bad'
@@ -131,8 +137,8 @@ export function DashboardPage() {
             <h1>{section === 'settings' ? 'Настройки' : 'Обзор'}</h1>
             <p className="dashboard__lead">
               {section === 'settings'
-                ? 'Выбор сервера для дальнейших настроек гильдии.'
-                : 'Живой статус API и Discord-бота.'}
+                ? 'Модули и параметры сервера. Каждое изменение попадает в журнал.'
+                : 'Живой статус API и Discord-бота. Обновляется каждые 20 секунд.'}
             </p>
           </div>
           <div className="dashboard__actions">
@@ -158,8 +164,8 @@ export function DashboardPage() {
           <div className="banner banner--error" role="alert">
             <strong>API недоступен</strong>
             <span>
-              {errorMessage ?? 'Не удалось связаться с http://127.0.0.1:8000'}
-              . Запусти API и нажми «Обновить» или F5.
+              {errorMessage ?? 'Не удалось связаться с http://127.0.0.1:8000'}.
+              Запусти API и нажми «Обновить» или F5.
             </span>
           </div>
         ) : null}
@@ -171,6 +177,12 @@ export function DashboardPage() {
               value={selectedGuild}
               onChange={setSelectedGuild}
               disabled={loadState === 'loading' || loadState === 'offline'}
+            />
+            <GuildSettingsPanel
+              key={selectedGuild}
+              guildId={selectedGuild}
+              guildName={selectedGuildName}
+              disabled={loadState === 'offline'}
             />
           </section>
         ) : (
