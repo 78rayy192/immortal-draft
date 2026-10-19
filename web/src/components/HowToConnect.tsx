@@ -1,4 +1,9 @@
-const INVITE_URL = import.meta.env.VITE_BOT_INVITE_URL as string | undefined
+const DEFAULT_INVITE_URL =
+  'https://discord.com/oauth2/authorize?client_id=1544715637476040878&permissions=268443712&scope=bot%20applications.commands'
+
+const INVITE_URL =
+  (import.meta.env.VITE_BOT_INVITE_URL as string | undefined)?.trim() ||
+  DEFAULT_INVITE_URL
 
 const STEPS = [
   {
@@ -19,8 +24,6 @@ const STEPS = [
 ]
 
 export function HowToConnect() {
-  const hasInvite = Boolean(INVITE_URL)
-
   return (
     <section className="landing__connect" id="connect">
       <div className="landing__features-head">
@@ -44,20 +47,13 @@ export function HowToConnect() {
 
       <div className="landing__connect-cta">
         <a
-          className={`btn btn--accent${hasInvite ? '' : ' is-disabled'}`}
-          href={INVITE_URL || undefined}
-          aria-disabled={!hasInvite}
-          onClick={(e) => {
-            if (!hasInvite) e.preventDefault()
-          }}
+          className="btn btn--accent"
+          href={INVITE_URL}
+          target="_blank"
+          rel="noreferrer"
         >
           Пригласить бота
         </a>
-        {!hasInvite && (
-          <p className="landing__connect-hint">
-            Ссылка на приглашение появится позже
-          </p>
-        )}
       </div>
     </section>
   )
