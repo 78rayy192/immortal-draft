@@ -16,6 +16,12 @@ type LoadState = 'loading' | 'ready' | 'offline'
 
 const AUTO_REFRESH_MS = 20_000
 
+const DEMO_GUILD: Guild = {
+  id: 'demo-guild-1',
+  name: 'Demo Guild',
+  member_count: 42,
+}
+
 function isBotOnline(data: {
   online?: boolean
   status?: string
@@ -98,8 +104,9 @@ export function DashboardPage() {
       setApiOk(false)
       setBotOnline(false)
       setBotDetails([])
-      setGuilds([])
-      setSelectedGuild('')
+      // Без API всё равно показываем демо-сервер, чтобы форма настроек была видна
+      setGuilds([DEMO_GUILD])
+      setSelectedGuild(String(DEMO_GUILD.id))
       setLoadState('offline')
       setErrorMessage(describeApiError(error))
       setUpdatedAt(new Date().toLocaleTimeString('ru-RU'))
@@ -176,13 +183,12 @@ export function DashboardPage() {
               guilds={guilds}
               value={selectedGuild}
               onChange={setSelectedGuild}
-              disabled={loadState === 'loading' || loadState === 'offline'}
+              disabled={loadState === 'loading'}
             />
             <GuildSettingsPanel
-              key={selectedGuild}
+              key={selectedGuild || 'empty'}
               guildId={selectedGuild}
               guildName={selectedGuildName}
-              disabled={loadState === 'offline'}
             />
           </section>
         ) : (

@@ -22,6 +22,26 @@ type Draft = {
   log_channel_id: string
 }
 
+const DEFAULT_DRAFT: Draft = {
+  moderation_enabled: false,
+  welcome_enabled: false,
+  welcome_channel_id: '',
+  welcome_message: 'Добро пожаловать на сервер, {user}!',
+  log_channel_id: '',
+}
+
+function defaultSettings(guildId: string): GuildSettings {
+  return {
+    guild_id: guildId,
+    moderation_enabled: false,
+    welcome_enabled: false,
+    welcome_channel_id: null,
+    welcome_message: DEFAULT_DRAFT.welcome_message,
+    log_channel_id: null,
+    updated_at: null,
+  }
+}
+
 type Notice = { tone: 'ok' | 'bad'; text: string } | null
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error'
@@ -81,13 +101,11 @@ function formatUpdatedAt(value: string | null) {
 type GuildSettingsPanelProps = {
   guildId: string
   guildName?: string
-  disabled?: boolean
 }
 
 export function GuildSettingsPanel({
   guildId,
   guildName,
-  disabled,
 }: GuildSettingsPanelProps) {
   const [loadState, setLoadState] = useState<LoadState>('loading')
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -101,6 +119,7 @@ export function GuildSettingsPanel({
   const [auditError, setAuditError] = useState<string | null>(null)
 
   const loadAudit = useCallback(async () => {
+    if (!guildId) return
     setAuditState('loading')
     setAuditError(null)
     try {
@@ -114,6 +133,7 @@ export function GuildSettingsPanel({
   }, [guildId])
 
   const loadSettings = useCallback(async () => {
+    if (!guildId) return
     setLoadState('loading')
     setLoadError(null)
     try {
@@ -122,18 +142,24 @@ export function GuildSettingsPanel({
       setDraft(toDraft(settings))
       setLoadState('ready')
     } catch (error) {
-      setSaved(null)
-      setDraft(null)
+      // Без API всё равно показываем форму (превью / локально без бэкенда)
+      const fallback = defaultSettings(guildId)
+      setSaved(fallback)
+      setDraft(toDraft(fallback))
       setLoadError(describeApiError(error))
       setLoadState('error')
     }
   }, [guildId])
 
   useEffect(() => {
-    if (!guildId || disabled) return
+    if (!guildId) {
+      setDraft(null)
+      setSaved(null)
+      return
+    }
     void loadSettings()
     void loadAudit()
-  }, [guildId, disabled, loadSettings, loadAudit])
+  }, [guildId, loadSettings, loadAudit])
 
   useEffect(() => {
     if (!notice) return
@@ -175,13 +201,11 @@ export function GuildSettingsPanel({
     setNotice(null)
   }
 
-  if (!guildId || disabled) {
+  if (!guildId) {
     return (
       <section className="guild-panel settings">
         <p className="settings__placeholder">
-          {disabled
-            ? 'Настройки недоступны, пока API не отвечает.'
-            : 'Выбери сервер, чтобы открыть его настройки.'}
+          Выбери сервер, чтобы открыть его настройки.
         </p>
       </section>
     )
@@ -217,8 +241,11 @@ export function GuildSettingsPanel({
 
         {loadState === 'error' ? (
           <div className="banner banner--error" role="alert">
-            <strong>Не удалось загрузить настройки</strong>
-            <span>{loadError}</span>
+            <strong>API пока недоступен</strong>
+            <span>
+              {loadError}. Форму можно посмотреть; сохранение заработает, когда
+              Даниил/Герман поднимут роуты.
+            </span>
             <div>
               <button
                 type="button"
