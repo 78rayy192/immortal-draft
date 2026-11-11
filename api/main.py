@@ -1,12 +1,20 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.config import CORS_ORIGINS
-from api.routers import router
-from api.db_init import init_db
-from api.routers_db import router as db_router
+from api.db import init_db
+from api.routes import internal_router, router
 
-app = FastAPI(title="Immortal Draft API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="Immortal Draft API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -16,7 +24,5 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-init_db()
-
 app.include_router(router)
-app.include_router(db_router)
+app.include_router(internal_router)

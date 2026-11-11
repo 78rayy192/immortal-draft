@@ -1,22 +1,11 @@
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field
 
-#для отдачи серверов сайту
-class GuildResponse(BaseModel):
-    id: str
-    name: str
-    member_count: Optional[int] = 0
 
-#для приема пинга от бота
-class HeartbeatRequest(BaseModel):
-    status: str = "online"
-    guild_count: int = 0
-    latency_ms: Optional[float] = None
+class GuildSettingsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
-#для отдачи статуса на дашборд
-class BotStatusResponse(BaseModel):
-    online: bool
-    status: str
-    last_heartbeat: Optional[str] = None
-    guild_count: int = 0
-    latency_ms: Optional[float] = None
+    moderation_enabled: bool
+    welcome_enabled: bool
+    welcome_channel_id: str | None = None
+    welcome_message: str = Field(min_length=1, max_length=500)
+    log_channel_id: str | None = None
