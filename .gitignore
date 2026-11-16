@@ -12,3 +12,7 @@ __pycache__/
 
 # Секреты
 .env
+
+# Локальные базы и fallback предупреждений бота
+*.sqlite3
+bot/data/
