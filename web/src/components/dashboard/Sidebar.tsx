@@ -43,7 +43,7 @@ export function Sidebar({ active, onNavigate }: SidebarProps) {
       </nav>
 
       <div className="sidebar__foot">
-        <p>Local · week 1</p>
+        <p>Local · week 2</p>
       </div>
     </aside>
   )
