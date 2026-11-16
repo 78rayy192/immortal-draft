@@ -1,8 +1,4 @@
-from fastapi import APIRouter
+# Backward-compatible import for code that used the old module name.
+from api.routes import internal_router, router
 
-router = APIRouter(prefix="/api")
-
-
-@router.get("/health")
-async def health():
-    return {"ok": True}
+__all__ = ["router", "internal_router"]
