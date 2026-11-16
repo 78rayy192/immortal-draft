@@ -33,3 +33,36 @@ class GuildSettingsUpdate(BaseModel):
     welcome_channel_id: str | None = None
     welcome_message: str = Field(min_length=1, max_length=500)
     log_channel_id: str | None = None
+
+
+class GuildSyncItem(BaseModel):
+    id: str
+    name: str
+    member_count: int = 0
+
+
+class GuildsSyncRequest(BaseModel):
+    guilds: list[GuildSyncItem]
+
+
+class WarningCreateRequest(BaseModel):
+    guild_id: str
+    user_id: str
+    user_name: str
+    moderator_id: str
+    reason: str = Field(min_length=1)
+
+
+class WarningCreateResponse(BaseModel):
+    id: int
+    total: int
+
+
+class WarningResponse(BaseModel):
+    id: int
+    guild_id: str
+    user_id: str
+    user_name: str
+    moderator_id: str
+    reason: str
+    created_at: str | None = None
