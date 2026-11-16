@@ -6,6 +6,7 @@ Discord-бот + сайт + API.
 
 - Неделя 1: [`TZ1week.pdf`](./TZ1week.pdf)
 - Неделя 2: [`TZ2week.md`](./TZ2week.md)
+- Неделя 3: [`TZ3week.md`](./TZ3week.md)
 
 ## Frontend
 
