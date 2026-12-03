@@ -1,9 +1,4 @@
-const DEFAULT_INVITE_URL =
-  'https://discord.com/oauth2/authorize?client_id=1544715637476040878&permissions=268443712&scope=bot%20applications.commands'
-
-const INVITE_URL =
-  (import.meta.env.VITE_BOT_INVITE_URL as string | undefined)?.trim() ||
-  DEFAULT_INVITE_URL
+const INVITE_URL = import.meta.env.VITE_BOT_INVITE_URL as string | undefined
 
 const STEPS = [
   {
@@ -46,14 +41,27 @@ export function HowToConnect() {
       </ol>
 
       <div className="landing__connect-cta">
-        <a
-          className="btn btn--accent"
-          href={INVITE_URL}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Пригласить бота
-        </a>
+        {INVITE_URL ? (
+          // Если ссылка есть — показываем активную кнопку
+          <a
+            className="btn btn--accent"
+            href={INVITE_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Пригласить бота
+          </a>
+        ) : (
+          // Если ссылки нет — показываем неактивную кнопку и подпись
+          <>
+            <button className="btn btn--accent is-disabled" disabled>
+              Пригласить бота
+            </button>
+            <span className="landing__connect-hint">
+              Ссылка появится, когда тимлид добавит её в web/.env
+            </span>
+          </>
+        )}
       </div>
     </section>
   )

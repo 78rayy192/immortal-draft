@@ -2,25 +2,30 @@ import { ModuleCard } from './ModuleCard'
 
 const MODULES = [
   {
+    id: 'moderation', // Добавили id
     icon: '🛡️',
     title: 'Модерация',
     text: 'Предупреждения через /warn и /warnings. История нарушений хранится в базе.',
   },
   {
+    id: 'greetings', // Добавили id
     icon: '👋',
     title: 'Приветствие',
     text: 'Бот встречает новых участников в выбранном канале с настраиваемым текстом.',
   },
   {
+    id: 'audit', // Добавили id
     icon: '📋',
     title: 'Журнал',
     text: 'Все изменения настроек и предупреждения — с датой, автором и деталями.',
   },
   {
+    id: 'tickets', // Добавили id
     icon: '🎫',
     title: 'Тикеты',
-    text: 'Система обращений к администрации сервера. Появится в следующих неделях.',
-    soon: true,
+    // Переписали текст, убрали "Появится в следующих неделях"
+    text: 'Система обращений к администрации сервера. Помогает не терять запросы и быстро отвечать.',
+    // Убрали soon: true
   },
 ]
 
@@ -37,7 +42,7 @@ export function ModulesSection() {
 
       <div className="landing__modules-grid">
         {MODULES.map((m) => (
-          <ModuleCard key={m.title} {...m} />
+          <ModuleCard key={m.id} {...m} />
         ))}
       </div>
     </section>
