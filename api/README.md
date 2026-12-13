@@ -7,12 +7,12 @@ FastAPI backend для сайта и Discord-бота.
 - `GET /api/health` — проверка доступности API.
 - `GET /api/guilds/{guild_id}/settings` — настройки гильдии; если записи нет, возвращаются значения по умолчанию.
 - `PUT /api/guilds/{guild_id}/settings` — сохранение настроек и запись каждого изменённого поля в аудит (`settings.updated`).
-- `GET /api/guilds/{guild_id}/audit?limit=20` — последние записи аудита, новые сверху.
+- `GET /api/guilds/{guild_id}/audit?limit=20&offset=0&action=warning.created` — журнал с пагинацией и необязательным фильтром, новые записи сверху.
 - Все будущие маршруты в `/api/internal/*` подключаются через `internal_router` и автоматически требуют `X-Internal-Key`.
 - Публичного `/api/heartbeat` нет.
 - Swagger: `/docs`.
 
-Хранилище в этом архиве — SQLite (`api/db.py`), потому что исходные функции БД Германа в переданном архиве отсутствовали. Если у Германа уже есть готовый DB-модуль, достаточно заменить реализации `get_settings`, `save_settings`, `get_audit` и `add_audit_entry` в `api/db.py`, сохранив интерфейс функций.
+API использует одну базу SQLite через SQLAlchemy (`api/crud.py`). По умолчанию это `immortal.db`; путь задаётся через `DATABASE_URL`. При первом запуске на пустой базе с `APP_ENV=dev` создаются Demo Guild и примеры данных. Старый `data.sqlite3` больше не открывается; его данные автоматически не переносятся.
 
 ## Запуск
 
@@ -84,10 +84,10 @@ curl http://127.0.0.1:8000/api/internal/example \
 {
   "id": 1,
   "action": "settings.updated",
-  "details": "welcome_enabled: False → True",
+  "details": "welcome_enabled: false → true",
   "actor": "dashboard",
-  "created_at": "2026-11-09T10:00:00"
+  "created_at": "2026-11-09T10:00:00Z"
 }
 ```
 
-Для событий предупреждений используй общий метод `add_audit_entry(guild_id, "warning.created", details, actor)`.
+`crud.create_warning(...)` записывает предупреждение и событие `warning.created` в одной транзакции.

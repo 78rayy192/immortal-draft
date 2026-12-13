@@ -1,4 +1,6 @@
-from pydantic import BaseModel, ConfigDict, Field
+import re
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class GuildResponse(BaseModel):
@@ -33,6 +35,17 @@ class GuildSettingsUpdate(BaseModel):
     welcome_channel_id: str | None = None
     welcome_message: str = Field(min_length=1, max_length=500)
     log_channel_id: str | None = None
+    tickets_enabled: bool = False
+    ticket_category_id: str | None = None
+
+    @field_validator("welcome_channel_id", "log_channel_id", "ticket_category_id")
+    @classmethod
+    def validate_channel_id(cls, value: str | None) -> str | None:
+        if value in (None, ""):
+            return None
+        if not re.fullmatch(r"[0-9]{17,20}", value):
+            raise ValueError("Channel ID must contain 17 to 20 digits")
+        return value
 
 
 class GuildSyncItem(BaseModel):

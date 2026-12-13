@@ -1,12 +1,9 @@
 import os
-from pathlib import Path
-
 from dotenv import load_dotenv
 
 load_dotenv()
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-
+APP_ENV = os.getenv("APP_ENV", "dev")
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
@@ -20,4 +17,4 @@ CORS_ORIGINS = [
 # requests to /api/internal/* instead of silently disabling authentication.
 INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY", "").strip()
 BOT_OFFLINE_AFTER_SEC = int(os.getenv("BOT_OFFLINE_AFTER_SEC", "60"))
-DATABASE_PATH = os.getenv("DATABASE_PATH", str(BASE_DIR / "data.sqlite3"))
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./immortal.db")

@@ -1,12 +1,8 @@
-import os
-from datetime import datetime, timezone
-
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from api import crud
 from api.database import get_db
-from api.models import Guild, BotStatus
 from api.schemas import (
     BotStatusResponse,
     GuildResponse,
@@ -19,78 +15,26 @@ from api.schemas import (
 
 router = APIRouter(prefix="/api")
 
-BOT_OFFLINE_AFTER_SEC = int(os.getenv("BOT_OFFLINE_AFTER_SEC", "60"))
-
-
-def _parse_heartbeat(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError:
-        return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc)
-
-
-def is_bot_online(last_heartbeat: str | None, status: str | None) -> bool:
-    """online только если last_heartbeat не старше BOT_OFFLINE_AFTER_SEC (UTC)."""
-    if not status or status.lower() != "online":
-        return False
-    hb = _parse_heartbeat(last_heartbeat)
-    if hb is None:
-        return False
-    age = (datetime.now(timezone.utc) - hb).total_seconds()
-    return age <= BOT_OFFLINE_AFTER_SEC
-
-
 # список гильдий для фронтенда
 @router.get("/guilds", response_model=list[GuildResponse])
 def get_guilds(db: Session = Depends(get_db)):
-    return db.query(Guild).all()
-
-
-def update_bot_status(data: HeartbeatRequest, db: Session):
-    bot_stat = db.query(BotStatus).filter(BotStatus.id == 1).first()
-    if not bot_stat:
-        bot_stat = BotStatus(id=1)
-        db.add(bot_stat)
-
-    bot_stat.status = data.status
-    bot_stat.guild_count = data.guild_count
-    bot_stat.latency_ms = data.latency_ms
-    bot_stat.last_heartbeat = datetime.now(timezone.utc).isoformat()
-
-    db.commit()
-    return {"ok": True}
+    return crud.list_guilds(db)
 
 
 @router.post("/internal/heartbeat")
 def post_internal_heartbeat(data: HeartbeatRequest, db: Session = Depends(get_db)):
-    return update_bot_status(data, db)
+    return crud.write_heartbeat(db, **data.model_dump())
 
 
 @router.post("/heartbeat")
 def post_heartbeat(data: HeartbeatRequest, db: Session = Depends(get_db)):
     # публичный роут оставит Даниил (удалит при D5); пока совместимость недели 1
-    return update_bot_status(data, db)
+    return crud.write_heartbeat(db, **data.model_dump())
 
 
 @router.get("/status", response_model=BotStatusResponse)
 def get_status(db: Session = Depends(get_db)):
-    bot_stat = db.query(BotStatus).filter(BotStatus.id == 1).first()
-    if not bot_stat:
-        return BotStatusResponse(online=False, status="offline")
-
-    online = is_bot_online(bot_stat.last_heartbeat, bot_stat.status)
-    return BotStatusResponse(
-        online=online,
-        status="online" if online else "offline",
-        last_heartbeat=bot_stat.last_heartbeat,
-        guild_count=bot_stat.guild_count,
-        latency_ms=bot_stat.latency_ms,
-    )
+    return crud.get_bot_status(db)
 
 
 @router.post("/internal/guilds/sync")
