@@ -30,3 +30,9 @@
 ### Примечание
 
 Зона Влад.C. После появления `feat/vladc-bot` в merge — повторить пункты чек-листа 19–20.
+
+---
+
+### Статус (неделя 3)
+
+**Закрыт.** Каталог `bot/` есть в `main`. Зарегистрированы команды `/ping`, `/status`, `/warn`, `/warnings`, `/kick`, `/ban`, `/unban`, `/clear`, `/ticket panel`. Проверено тестом `test_commands_are_registered_without_discord`.

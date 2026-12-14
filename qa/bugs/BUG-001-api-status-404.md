@@ -32,3 +32,9 @@ HTTP **404 Not Found**. Эндпоинт не реализован в текущ
 ### Примечание
 
 Ожидается от роли Backend #2 (Герман) + heartbeat от бота. Не регрессия фронта: UI дашборда уже умеет читать `/api/status`.
+
+---
+
+### Статус (неделя 3)
+
+**Закрыт.** `GET /api/status` реализован в `api/routes.py` и `api/crud.py`, возвращает JSON статуса бота (`online`, `status`, `last_heartbeat`, `guild_count`, `latency_ms`). Проверено тестами `test_heartbeat_and_guilds` и `test_swagger_contract`.
