@@ -31,3 +31,9 @@ HTTP **404 Not Found**. Селектор сервера на дашборде н
 ### Примечание
 
 Зона Германа (SQL / seed Demo Guild). Фронт селектор уже готов.
+
+---
+
+### Статус (неделя 3)
+
+**Закрыт.** `GET /api/guilds` реализован в `api/routes.py` и `api/crud.py`, возвращает серверы с `bot_present = true` (в локальном режиме — включая Demo Guild). Проверено тестами `test_settings_and_audit` и `test_heartbeat_and_guilds`.
