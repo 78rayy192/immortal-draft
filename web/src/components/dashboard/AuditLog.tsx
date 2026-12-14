@@ -1,3 +1,4 @@
+import { ACTION_LABELS, formatWhen } from './format'
 import type { AuditEntry } from '../../api/client'
 
 type AuditLogProps = {
@@ -6,28 +7,6 @@ type AuditLogProps = {
   error: string | null
   onRetry: () => void
   onOpenAll?: () => void
-}
-
-export const ACTION_LABELS: Record<string, string> = {
-  'settings.updated': 'Настройки изменены',
-  'warning.created': 'Предупреждение',
-  'member.kicked': 'Кик',
-  'member.banned': 'Бан',
-  'member.unbanned': 'Разбан',
-  'messages.cleared': 'Очистка сообщений',
-  'ticket.opened': 'Тикет открыт',
-  'ticket.closed': 'Тикет закрыт',
-}
-
-function formatDate(value: string) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString('ru-RU', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }
 
 export function AuditLog({ entries, state, error, onRetry, onOpenAll }: AuditLogProps) {
@@ -72,7 +51,7 @@ export function AuditLog({ entries, state, error, onRetry, onOpenAll }: AuditLog
               </span>
               <span className="audit__details">{entry.details}</span>
               <span className="audit__meta">
-                {entry.actor} · {formatDate(entry.created_at)}
+                {entry.actor} · {formatWhen(entry.created_at)}
               </span>
             </li>
           ))}

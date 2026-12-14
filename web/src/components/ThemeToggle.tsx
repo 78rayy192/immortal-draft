@@ -1,27 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react'
 
-type Theme = 'light' | 'dark';
+type Theme = 'light' | 'dark'
 
 export function ThemeToggle() {
-  // Инициализация: читаем из localStorage, по умолчанию 'dark' (как в ТЗ)
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem('id-theme');
-    return (saved as Theme) || 'dark';
-  });
+  const [theme, setTheme] = useState<Theme>(() =>
+    document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
+  )
 
-  // Применяем тему к HTML-тегу при каждом изменении
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('id-theme', theme);
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  function toggle() {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    localStorage.setItem('id-theme', next)
+    setTheme(next)
+  }
 
   return (
-    <button onClick={toggleTheme} className="toggle" type="button">
-      {theme === 'dark' ? '🌞 Светлая' : '🌙 Тёмная'}
+    <button onClick={toggle} className="btn btn--ghost" type="button" aria-label="Сменить тему">
+      {theme === 'dark' ? 'Светлая' : 'Тёмная'}
     </button>
-  );
+  )
 }

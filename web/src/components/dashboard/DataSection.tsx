@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { describeApiError, type Page } from '../../api/client'
 
-type LoadState = 'idle' | 'loading' | 'ready' | 'error'
+type LoadState = 'loading' | 'ready' | 'error'
 
 type DataSectionProps<T> = {
   guildId: string
@@ -25,13 +25,16 @@ function rangeLabel(page: Page<unknown> | null, offset: number) {
   return `${from}–${to}`
 }
 
-export function DataSection<T>({
+export function DataSection<T>(props: DataSectionProps<T>) {
+  return <TablePage key={JSON.stringify([props.guildId, props.filterKey])} {...props} />
+}
+
+function TablePage<T>({
   guildId,
   title,
   eyebrow,
   emptyText,
   columns,
-  filterKey,
   toolbar,
   load,
   rowKey,
@@ -40,31 +43,33 @@ export function DataSection<T>({
   const [page, setPage] = useState<Page<T> | null>(null)
   const [state, setState] = useState<LoadState>('loading')
   const [error, setError] = useState<string | null>(null)
-  const scope = `${guildId}:${filterKey}`
-  const scopeRef = useRef(scope)
-  if (scopeRef.current !== scope) {
-    scopeRef.current = scope
-    if (offset !== 0) setOffset(0)
-  }
+  const [revision, setRevision] = useState(0)
 
-  const reload = useCallback(async () => {
-    if (!guildId) return
+  function reload(nextOffset = offset) {
     setState('loading')
     setError(null)
-    try {
-      const next = await load(offset, PAGE_SIZE)
-      setPage(next)
-      setState('ready')
-    } catch (err) {
-      setPage(null)
-      setError(describeApiError(err))
-      setState('error')
-    }
-  }, [guildId, load, offset, filterKey])
+    setOffset(nextOffset)
+    setRevision((value) => value + 1)
+  }
 
   useEffect(() => {
-    void reload()
-  }, [reload])
+    if (!guildId) return
+    let cancelled = false
+    load(offset, PAGE_SIZE).then(
+      (next) => {
+        if (cancelled) return
+        setPage(next)
+        setState('ready')
+      },
+      (err) => {
+        if (cancelled) return
+        setPage(null)
+        setError(describeApiError(err))
+        setState('error')
+      },
+    )
+    return () => { cancelled = true }
+  }, [guildId, load, offset, revision])
 
   const count = page?.items.length ?? 0
   const hasPrev = offset > 0
@@ -84,7 +89,7 @@ export function DataSection<T>({
         <button
           type="button"
           className={`btn btn--ghost btn--small${state === 'loading' ? ' is-busy' : ''}`}
-          onClick={() => void reload()}
+          onClick={() => reload()}
           disabled={state === 'loading' || !guildId}
         >
           Повторить
@@ -128,7 +133,7 @@ export function DataSection<T>({
         <button
           type="button"
           className="btn btn--ghost btn--small"
-          onClick={() => setOffset((value) => Math.max(0, value - PAGE_SIZE))}
+          onClick={() => reload(Math.max(0, offset - PAGE_SIZE))}
           disabled={!hasPrev || state === 'loading'}
         >
           Назад
@@ -137,7 +142,7 @@ export function DataSection<T>({
         <button
           type="button"
           className="btn btn--ghost btn--small"
-          onClick={() => setOffset((value) => value + PAGE_SIZE)}
+          onClick={() => reload(offset + PAGE_SIZE)}
           disabled={!hasNext || state === 'loading'}
         >
           Дальше
@@ -145,16 +150,4 @@ export function DataSection<T>({
       </div>
     </section>
   )
-}
-
-export function formatWhen(value: string | null | undefined) {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString('ru-RU', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }

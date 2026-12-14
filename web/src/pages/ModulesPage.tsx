@@ -1,15 +1,15 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ThemeToggle } from '../components/ThemeToggle';
 
-// Данные для страницы. Текст можно подредактировать под себя.
 const MODULE_DETAILS = [
   {
     id: 'moderation',
     title: 'Модерация',
     description: [
       'Выдача предупреждений (/warn) и просмотр истории (/warnings).',
-      'Автоматические муты при достижении лимита нарушений.',
-      'Настройка прав доступа для модераторов на сайте.',
+      'Команды /kick, /ban, /unban и /clear для модераторов.',
+      'Включение модерации и поиск предупреждений по ID участника.',
       'Просмотр полного журнала действий модераторов.',
     ],
   },
@@ -18,8 +18,8 @@ const MODULE_DETAILS = [
     title: 'Приветствие',
     description: [
       'Настройка приветственного сообщения в отдельном канале.',
-      'Подстановка имени пользователя (@username) в текст.',
-      'Возможность прикрепить картинку или GIF к приветствию.',
+      'Упоминание участника на месте {user}.',
+      'Предпросмотр сообщения до сохранения.',
       'Включение/выключение модуля в один клик.',
     ],
   },
@@ -28,9 +28,9 @@ const MODULE_DETAILS = [
     title: 'Журнал',
     description: [
       'Логирование всех изменений настроек сервера.',
-      'История выдачи и снятия предупреждений.',
-      'Фильтрация событий по типу и пользователю.',
-      'Экспорт логов для отчетности.',
+      'История предупреждений и действий модераторов.',
+      'Фильтрация событий по типу действия.',
+      'Уведомления в выбранном канале Discord.',
     ],
   },
   {
@@ -38,9 +38,9 @@ const MODULE_DETAILS = [
     title: 'Тикеты',
     description: [
       'Создание приватных каналов для обращений.',
-      'Назначение ответственных за тикеты.',
-      'Уведомления администрации о новых запросах.',
-      'Автоматическое закрытие неактивных тикетов.',
+      'Выбор категории для новых каналов.',
+      'Фильтр открытых и закрытых обращений.',
+      'Закрытие тикета с сайта или из Discord с удалением канала.',
     ],
   },
 ];
@@ -48,10 +48,9 @@ const MODULE_DETAILS = [
 export function ModulesPage() {
   const { hash } = useLocation();
 
-  // Хук для прокрутки к нужному блоку при переходе по ссылке (например, /modules#moderation)
   useEffect(() => {
     if (hash) {
-      const element = document.querySelector(hash);
+      const element = document.getElementById(hash.slice(1));
       if (element) {
         element.scrollIntoView({ behavior: 'smooth' });
       }
@@ -60,7 +59,11 @@ export function ModulesPage() {
 
   return (
     <div style={{ padding: '40px', maxWidth: '800px', margin: '0 auto', color: 'var(--text)' }}>
-      <h1>Модули Immortal Draft</h1>
+      <div className="landing__actions">
+        <Link className="btn btn--ghost" to="/">На главную</Link>
+        <ThemeToggle />
+      </div>
+      <h1 style={{ marginTop: '24px' }}>Модули Immortal Draft</h1>
       <p style={{ marginBottom: '40px' }}>Что умеет бот и что можно настроить на сайте</p>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '40px' }}>

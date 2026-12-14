@@ -1,4 +1,4 @@
-const INVITE_URL = import.meta.env.VITE_BOT_INVITE_URL as string | undefined
+const INVITE_URL = (import.meta.env.VITE_BOT_INVITE_URL as string | undefined)?.trim()
 
 const STEPS = [
   {
@@ -42,7 +42,6 @@ export function HowToConnect() {
 
       <div className="landing__connect-cta">
         {INVITE_URL ? (
-          // Если ссылка есть — показываем активную кнопку
           <a
             className="btn btn--accent"
             href={INVITE_URL}
@@ -52,7 +51,6 @@ export function HowToConnect() {
             Пригласить бота
           </a>
         ) : (
-          // Если ссылки нет — показываем неактивную кнопку и подпись
           <>
             <button className="btn btn--accent is-disabled" disabled>
               Пригласить бота

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 
 type ModuleCardProps = {
-  id: string; // <--- Добавили id
+  id: string;
   icon: string;
   title: string;
   text: string;
@@ -10,7 +10,6 @@ type ModuleCardProps = {
 
 export function ModuleCard({ id, icon, title, text, soon = false }: ModuleCardProps) {
   return (
-    // Оборачиваем статью в Link
     <Link to={`/modules#${id}`} className="module-card-link" style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
       <article className={`module-card${soon ? ' module-card--soon' : ''}`}>
         <span className="module-card__icon" aria-hidden>

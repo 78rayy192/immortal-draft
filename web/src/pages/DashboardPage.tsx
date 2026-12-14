@@ -13,6 +13,7 @@ import {
   type Guild,
   type Me,
 } from '../api/client'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { GuildSelector } from '../components/dashboard/GuildSelector'
 import { GuildSettingsPanel } from '../components/dashboard/GuildSettingsPanel'
 import {
@@ -96,12 +97,7 @@ export function DashboardPage() {
   })
   const [me, setMe] = useState<Me | null>(null)
 
-  const load = useCallback(async (silent = false) => {
-    if (!silent) {
-      setLoadState('loading')
-      setErrorMessage(null)
-    }
-
+  const load = useCallback(async () => {
     let healthOk = false
     try {
       const health = await fetchHealth()
@@ -117,6 +113,9 @@ export function DashboardPage() {
       setUpdatedAt(new Date().toLocaleTimeString('ru-RU'))
       if (isLoginError(error)) {
         setLoadState('auth')
+        setGuilds([])
+        setSelectedGuild('')
+        setMe(null)
         setErrorMessage(describeApiError(error))
         return
       }
@@ -128,6 +127,9 @@ export function DashboardPage() {
     try {
       const status = await fetchBotStatus()
       const details: string[] = []
+      if (status.last_heartbeat) {
+        details.push(`Heartbeat: ${new Date(status.last_heartbeat).toLocaleString('ru-RU')}`)
+      }
       if (typeof status.latency_ms === 'number') {
         details.push(`Задержка: ${Math.round(status.latency_ms)} ms`)
       }
@@ -155,6 +157,9 @@ export function DashboardPage() {
     } catch (error) {
       if (isLoginError(error)) {
         setLoadState('auth')
+        setGuilds([])
+        setSelectedGuild('')
+        setMe(null)
         setErrorMessage(describeApiError(error))
         setUpdatedAt(new Date().toLocaleTimeString('ru-RU'))
         return
@@ -169,9 +174,12 @@ export function DashboardPage() {
   }, [])
 
   useEffect(() => {
-    void load()
-    const timer = window.setInterval(() => void load(true), AUTO_REFRESH_MS)
-    return () => window.clearInterval(timer)
+    const initial = window.setTimeout(load, 0)
+    const timer = window.setInterval(load, AUTO_REFRESH_MS)
+    return () => {
+      window.clearTimeout(initial)
+      window.clearInterval(timer)
+    }
   }, [load])
 
   useEffect(() => {
@@ -198,8 +206,11 @@ export function DashboardPage() {
   async function handleLogout() {
     try {
       await logout()
-    } catch {
-      // cookie всё равно сбрасываем переходом на лендинг
+    } catch (error) {
+      if (!isLoginError(error)) {
+        setErrorMessage(describeApiError(error))
+        return
+      }
     }
     setMe(null)
     navigate('/')
@@ -230,6 +241,7 @@ export function DashboardPage() {
             <p className="dashboard__lead">{copy.lead}</p>
           </div>
           <div className="dashboard__actions">
+            <ThemeToggle />
             {authConfig.required && me ? (
               <>
                 <span className="dashboard__user">{me.username}</span>
@@ -246,7 +258,11 @@ export function DashboardPage() {
             <button
               type="button"
               className={`btn btn--ghost${loadState === 'loading' ? ' is-busy' : ''}`}
-              onClick={() => void load()}
+              onClick={() => {
+                setLoadState('loading')
+                setErrorMessage(null)
+                void load()
+              }}
               disabled={loadState === 'loading'}
             >
               Обновить
@@ -256,6 +272,10 @@ export function DashboardPage() {
             </Link>
           </div>
         </header>
+
+        {loadState === 'ready' && errorMessage ? (
+          <div className="banner banner--error" role="alert">{errorMessage}</div>
+        ) : null}
 
         {loadState === 'offline' ? (
           <div className="banner banner--error" role="alert">

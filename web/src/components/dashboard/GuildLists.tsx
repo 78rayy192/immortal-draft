@@ -10,19 +10,12 @@ import {
   type TicketRow,
   type WarningRow,
 } from '../../api/client'
-import { ACTION_LABELS } from './AuditLog'
-import { DataSection, formatWhen } from './DataSection'
+import { ACTION_LABELS, formatWhen } from './format'
+import { DataSection } from './DataSection'
 
 const ACTIONS = [
   { value: '', label: 'Все действия' },
-  { value: 'settings.updated', label: 'Настройки изменены' },
-  { value: 'warning.created', label: 'Предупреждение' },
-  { value: 'member.kicked', label: 'Кик' },
-  { value: 'member.banned', label: 'Бан' },
-  { value: 'member.unbanned', label: 'Разбан' },
-  { value: 'messages.cleared', label: 'Очистка сообщений' },
-  { value: 'ticket.opened', label: 'Тикет открыт' },
-  { value: 'ticket.closed', label: 'Тикет закрыт' },
+  ...Object.entries(ACTION_LABELS).map(([value, label]) => ({ value, label })),
 ]
 
 type GuildIdProps = {

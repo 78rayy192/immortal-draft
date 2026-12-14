@@ -133,8 +133,6 @@ export function GuildSettingsPanel({
 
   const loadAudit = useCallback(async () => {
     if (!guildId) return
-    setAuditState('loading')
-    setAuditError(null)
     try {
       setAudit(await fetchAudit(guildId, 5))
       setAuditState('ready')
@@ -147,8 +145,6 @@ export function GuildSettingsPanel({
 
   const loadSettings = useCallback(async () => {
     if (!guildId) return
-    setLoadState('loading')
-    setLoadError(null)
     try {
       const settings = await fetchSettings(guildId)
       setSaved(settings)
@@ -165,13 +161,12 @@ export function GuildSettingsPanel({
   }, [guildId])
 
   useEffect(() => {
-    if (!guildId) {
-      setDraft(null)
-      setSaved(null)
-      return
-    }
-    void loadSettings()
-    void loadAudit()
+    if (!guildId) return
+    const initial = window.setTimeout(() => {
+      void loadSettings()
+      void loadAudit()
+    }, 0)
+    return () => window.clearTimeout(initial)
   }, [guildId, loadSettings, loadAudit])
 
   useEffect(() => {
@@ -206,6 +201,7 @@ export function GuildSettingsPanel({
       setSaved(next)
       setDraft(toDraft(next))
       setNotice({ tone: 'ok', text: 'Сохранено' })
+      setAuditState('loading')
       void loadAudit()
     } catch (error) {
       setNotice({ tone: 'bad', text: `Не удалось сохранить. ${describeApiError(error)}` })
@@ -268,7 +264,11 @@ export function GuildSettingsPanel({
               <button
                 type="button"
                 className="btn btn--ghost btn--small"
-                onClick={() => void loadSettings()}
+                onClick={() => {
+                  setLoadState('loading')
+                  setLoadError(null)
+                  void loadSettings()
+                }}
               >
                 Повторить
               </button>
@@ -441,7 +441,11 @@ export function GuildSettingsPanel({
         entries={audit}
         state={auditState}
         error={auditError}
-        onRetry={() => void loadAudit()}
+        onRetry={() => {
+          setAuditState('loading')
+          setAuditError(null)
+          void loadAudit()
+        }}
         onOpenAll={onOpenJournal}
       />
     </div>

@@ -1,40 +1,60 @@
 :root, [data-theme="dark"] {
   --bg-color: #09090b;
+  --text: var(--text-color);
+  --font: "Manrope", sans-serif;
+  --font-display: "Syne", sans-serif;
+  --accent-soft: rgba(225, 6, 0, 0.14);
+  --ok: #3ddc97;
+  --bad: #ff5a52;
+  --unknown: #e7b549;
+  --radius: 18px;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
   --text-color: #ffffff;
-  --muted: #a1a1aa; /* Добавили цвет для второстепенного текста */
+  --muted: #a1a1aa;
   --accent-color: #E10600;
-  --accent: #E10600; /* Для совместимости со старыми стилями */
-  --bg-panel: rgba(255, 255, 255, 0.03); /* Фон карточек */
-  
+  --accent: #E10600;
+  --bg-panel: rgba(255, 255, 255, 0.03);
+
   /* Цвета границ */
-  --border: rgba(255, 255, 255, 0.1); 
+  --border: rgba(255, 255, 255, 0.1);
   --border-strong: rgba(255, 255, 255, 0.2);
-  
+
   --body-bg: radial-gradient(ellipse 70% 45% at 0% 0%, rgba(225, 6, 0, 0.22), transparent 100%),
              radial-gradient(ellipse 50% 40% at 100% 10%, rgba(90, 70, 40, 0.16), transparent 100%),
              linear-gradient(180deg, #0d0d11 0%, #09090b 100%);
 }
 
 [data-theme="light"] {
+  color-scheme: light;
+  --ok: #087c4e;
+  --bad: #b51a14;
+  --unknown: #895b00;
+  --shadow: 0 12px 36px rgba(30, 30, 40, 0.08);
   --bg-color: #f4f4f5;
   --text-color: #09090b;
-  --muted: #52525b; /* Темно-серый для текста на светлом фоне */
+  --muted: #52525b;
   --accent-color: #E10600;
   --accent: #E10600;
-  --bg-panel: #ffffff; /* Белый фон для карточек */
-  
+  --bg-panel: #ffffff;
+
   /* Темные границы для светлой темы */
-  --border: rgba(0, 0, 0, 0.1); 
+  --border: rgba(0, 0, 0, 0.1);
   --border-strong: rgba(0, 0, 0, 0.2);
-  
-  --body-bg: #f4f4f5; 
+
+  --body-bg: #f4f4f5;
 }
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 body {
+  font-family: var(--font);
   min-width: 320px;
-  min-height: 100vh; /* Лучше использовать 100vh вместо 100% */
+  min-height: 100vh;
   margin: 0;
   background-color: var(--bg-color);
-  background-image: var(--body-bg);
+  background: var(--body-bg);
   color: var(--text-color);
 }
 
@@ -115,7 +135,7 @@ p {
 .dashboard {
   position: relative;
   display: grid;
-  grid-template-columns: 270px 1fr;
+  grid-template-columns: 270px minmax(0, 1fr);
   min-height: 100vh;
   isolation: isolate;
 }
@@ -123,8 +143,8 @@ p {
 .dashboard__glow {
   position: absolute;
   inset: auto auto 10% 35%;
-  width: 420px;
-  height: 420px;
+  width: min(420px, 50vw);
+  aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(225, 6, 0, 0.16), transparent 70%);
   filter: blur(20px);
@@ -230,6 +250,7 @@ p {
 }
 
 .dashboard__main {
+  min-width: 0;
   position: relative;
   z-index: 1;
   padding: 1.75rem clamp(1rem, 3vw, 2.75rem) 2.75rem;
@@ -270,6 +291,7 @@ p {
   line-height: 1.45;
 }
 
+.landing__actions,
 .dashboard__actions {
   display: flex;
   flex-wrap: wrap;
@@ -1388,4 +1410,25 @@ p {
   .landing__steps {
     grid-template-columns: 1fr;
   }
+}
+
+[data-theme="light"] :is(.sidebar, .guild-panel__select, .field__input, .audit__item, .settings__preview) {
+  background: #fff;
+}
+
+.dashboard__main > *, .panel > *, .tickets-wrap, .guild-panel, .settings-layout, .settings, .field, .data-section {
+  min-width: 0;
+}
+
+.dashboard__heading, .sidebar__link-label, .guild-panel__active, .settings__preview {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .landing__header, .guild-panel__head { flex-wrap: wrap; }
+  .dashboard__actions .btn, .landing__actions .btn { padding: .6rem .8rem; font-size: .9rem; }
+  .dashboard__top h1 { font-size: 1.65rem; }
+  .sidebar__link { padding: .75rem .6rem; font-size: .88rem; }
+  .sidebar { gap: .75rem; padding: 1rem; }
+  .dashboard, .dashboard__main, .panel, .settings-layout { grid-template-columns: minmax(0, 1fr); }
 }
