@@ -20,6 +20,8 @@ type Draft = {
   welcome_channel_id: string
   welcome_message: string
   log_channel_id: string
+  tickets_enabled: boolean
+  ticket_category_id: string
 }
 
 const DEFAULT_DRAFT: Draft = {
@@ -28,6 +30,8 @@ const DEFAULT_DRAFT: Draft = {
   welcome_channel_id: '',
   welcome_message: 'Добро пожаловать на сервер, {user}!',
   log_channel_id: '',
+  tickets_enabled: false,
+  ticket_category_id: '',
 }
 
 function defaultSettings(guildId: string): GuildSettings {
@@ -53,17 +57,24 @@ function toDraft(settings: GuildSettings): Draft {
     welcome_channel_id: settings.welcome_channel_id ?? '',
     welcome_message: settings.welcome_message,
     log_channel_id: settings.log_channel_id ?? '',
+    tickets_enabled: settings.tickets_enabled ?? false,
+    ticket_category_id: settings.ticket_category_id ?? '',
   }
 }
 
-function toInput(draft: Draft): GuildSettingsInput {
-  return {
+function toInput(draft: Draft, includeTickets: boolean): GuildSettingsInput {
+  const input: GuildSettingsInput = {
     moderation_enabled: draft.moderation_enabled,
     welcome_enabled: draft.welcome_enabled,
     welcome_channel_id: draft.welcome_channel_id.trim() || null,
     welcome_message: draft.welcome_message.trim(),
     log_channel_id: draft.log_channel_id.trim() || null,
   }
+  if (includeTickets) {
+    input.tickets_enabled = draft.tickets_enabled
+    input.ticket_category_id = draft.ticket_category_id.trim() || null
+  }
+  return input
 }
 
 function validate(draft: Draft) {
@@ -76,7 +87,7 @@ function validate(draft: Draft) {
     errors.welcome_message = `Максимум ${WELCOME_MAX} символов`
   }
 
-  for (const field of ['welcome_channel_id', 'log_channel_id'] as const) {
+  for (const field of ['welcome_channel_id', 'log_channel_id', 'ticket_category_id'] as const) {
     const value = draft[field].trim()
     if (value && !CHANNEL_ID_PATTERN.test(value)) {
       errors[field] = 'ID канала — 17–20 цифр'
@@ -101,11 +112,13 @@ function formatUpdatedAt(value: string | null) {
 type GuildSettingsPanelProps = {
   guildId: string
   guildName?: string
+  onOpenJournal?: () => void
 }
 
 export function GuildSettingsPanel({
   guildId,
   guildName,
+  onOpenJournal,
 }: GuildSettingsPanelProps) {
   const [loadState, setLoadState] = useState<LoadState>('loading')
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -123,7 +136,7 @@ export function GuildSettingsPanel({
     setAuditState('loading')
     setAuditError(null)
     try {
-      setAudit(await fetchAudit(guildId))
+      setAudit(await fetchAudit(guildId, 5))
       setAuditState('ready')
     } catch (error) {
       setAudit([])
@@ -170,10 +183,15 @@ export function GuildSettingsPanel({
   const errors = useMemo(() => (draft ? validate(draft) : {}), [draft])
   const hasErrors = Object.keys(errors).length > 0
 
+  const ticketsSupported = saved != null && 'tickets_enabled' in saved
+
   const dirty = useMemo(() => {
     if (!draft || !saved) return false
-    return JSON.stringify(toInput(draft)) !== JSON.stringify(toInput(toDraft(saved)))
-  }, [draft, saved])
+    return (
+      JSON.stringify(toInput(draft, ticketsSupported)) !==
+      JSON.stringify(toInput(toDraft(saved), ticketsSupported))
+    )
+  }, [draft, saved, ticketsSupported])
 
   function update<K extends keyof Draft>(field: K, value: Draft[K]) {
     setDraft((prev) => (prev ? { ...prev, [field]: value } : prev))
@@ -184,7 +202,7 @@ export function GuildSettingsPanel({
     setSaving(true)
     setNotice(null)
     try {
-      const next = await saveSettings(guildId, toInput(draft))
+      const next = await saveSettings(guildId, toInput(draft, ticketsSupported))
       setSaved(next)
       setDraft(toDraft(next))
       setNotice({ tone: 'ok', text: 'Сохранено' })
@@ -276,6 +294,37 @@ export function GuildSettingsPanel({
                 checked={draft.welcome_enabled}
                 onChange={(value) => update('welcome_enabled', value)}
               />
+              <Toggle
+                id="tickets-enabled"
+                label="Тикеты"
+                description="Кнопка открытия тикета в Discord"
+                checked={draft.tickets_enabled}
+                disabled={!ticketsSupported || saving}
+                onChange={(value) => update('tickets_enabled', value)}
+              />
+            </fieldset>
+
+            <fieldset className="settings__group" disabled={saving || !ticketsSupported}>
+              <legend className="settings__legend">Тикеты</legend>
+              <div className={`field${errors.ticket_category_id ? ' has-error' : ''}`}>
+                <label className="field__label" htmlFor="ticket-category">
+                  ID категории тикетов
+                </label>
+                <input
+                  id="ticket-category"
+                  className="field__input"
+                  inputMode="numeric"
+                  placeholder="Можно оставить пустым"
+                  value={draft.ticket_category_id}
+                  onChange={(event) => update('ticket_category_id', event.target.value)}
+                />
+                <p className="field__hint">
+                  {errors.ticket_category_id ??
+                    (ticketsSupported
+                      ? 'Новые тикеты создаются в этой категории'
+                      : 'API ещё не отдаёт поля тикетов — переключатель включится после обновления настроек')}
+                </p>
+              </div>
             </fieldset>
 
             <fieldset className="settings__group" disabled={saving}>
@@ -393,6 +442,7 @@ export function GuildSettingsPanel({
         state={auditState}
         error={auditError}
         onRetry={() => void loadAudit()}
+        onOpenAll={onOpenJournal}
       />
     </div>
   )

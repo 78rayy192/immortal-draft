@@ -162,12 +162,13 @@ def get_warnings(
     guild_id: str,
     user_id: Optional[str] = None,
     limit: int = 10,
+    offset: int = 0,
 ) -> list[dict]:
     query = db.query(Warning).filter(Warning.guild_id == guild_id)
-    if user_id is not None:
+    if user_id:
         query = query.filter(Warning.user_id == user_id)
 
-    rows = query.order_by(Warning.id.desc()).limit(limit).all()
+    rows = query.order_by(Warning.id.desc()).offset(offset).limit(limit).all()
     result = []
     for row in rows:
         created = row.created_at

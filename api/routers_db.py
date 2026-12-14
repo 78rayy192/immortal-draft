@@ -119,11 +119,19 @@ def post_warning(data: WarningCreateRequest, db: Session = Depends(get_db)):
 @router.get("/guilds/{guild_id}/warnings", response_model=list[WarningResponse])
 def get_guild_warnings(
     guild_id: str,
-    user_id: str = Query(...),
+    user_id: str | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
     guild = crud.get_guild(db, guild_id)
     if not guild:
         raise HTTPException(status_code=404, detail="Guild not found")
 
-    return crud.get_warnings(db, guild_id=guild_id, user_id=user_id, limit=10)
+    return crud.get_warnings(
+        db,
+        guild_id=guild_id,
+        user_id=user_id,
+        limit=limit,
+        offset=offset,
+    )
