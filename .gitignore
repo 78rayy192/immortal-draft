@@ -16,3 +16,4 @@ __pycache__/
 # Локальные базы и fallback предупреждений бота
 *.sqlite3
 bot/data/
+.pytest_cache/

@@ -1,80 +1,99 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from api import crud
+from api import crud, schemas
+from api.auth import internal_auth, require_guild
 from api.database import get_db
-from api.schemas import (
-    BotStatusResponse,
-    GuildResponse,
-    GuildsSyncRequest,
-    HeartbeatRequest,
-    WarningCreateRequest,
-    WarningCreateResponse,
-)
 
-router = APIRouter(prefix="/api")
-
-# список гильдий для фронтенда
-@router.get("/guilds", response_model=list[GuildResponse])
-def get_guilds(db: Session = Depends(get_db)):
-    return crud.list_guilds(db)
-
-
-@router.post("/internal/heartbeat")
-def post_internal_heartbeat(data: HeartbeatRequest, db: Session = Depends(get_db)):
-    return crud.write_heartbeat(db, **data.model_dump())
+router = APIRouter(prefix="/api/internal", dependencies=internal_auth)
+Database = Annotated[Session, Depends(get_db)]
+EVENT_ACTIONS = {
+    "kick": "member.kicked", "ban": "member.banned",
+    "unban": "member.unbanned", "cleared": "messages.cleared",
+}
 
 
 @router.post("/heartbeat")
-def post_heartbeat(data: HeartbeatRequest, db: Session = Depends(get_db)):
-    # публичный роут оставит Даниил (удалит при D5); пока совместимость недели 1
+def heartbeat(data: schemas.HeartbeatRequest, db: Database):
     return crud.write_heartbeat(db, **data.model_dump())
 
 
-@router.get("/status", response_model=BotStatusResponse)
-def get_status(db: Session = Depends(get_db)):
-    return crud.get_bot_status(db)
+@router.post("/guilds/sync")
+def sync_guilds(data: schemas.GuildsSyncRequest, db: Database):
+    return crud.sync_guilds(db, [item.model_dump() for item in data.guilds])
 
 
-@router.post("/internal/guilds/sync")
-def post_guilds_sync(data: GuildsSyncRequest, db: Session = Depends(get_db)):
-    payload = [item.model_dump() for item in data.guilds]
-    return crud.sync_guilds(db, payload)
+@router.get("/guilds/{guild_id}/settings")
+def settings(guild_id: str, db: Database):
+    require_guild(db, guild_id)
+    return crud.get_settings(db, guild_id)
 
 
-@router.post("/internal/warnings", response_model=WarningCreateResponse)
-def post_warning(data: WarningCreateRequest, db: Session = Depends(get_db)):
-    guild = crud.get_guild(db, data.guild_id)
-    if not guild:
-        raise HTTPException(status_code=404, detail="Guild not found")
+@router.get("/guilds/{guild_id}/warnings", response_model=list[schemas.WarningResponse])
+def warnings(guild_id: str, user_id: str, db: Database):
+    require_guild(db, guild_id)
+    return crud.get_warnings(db, guild_id, user_id)
 
-    result = crud.create_warning(
-        db,
-        guild_id=data.guild_id,
-        user_id=data.user_id,
-        user_name=data.user_name,
-        moderator_id=data.moderator_id,
-        reason=data.reason,
+
+@router.post("/warnings", response_model=schemas.WarningCreateResponse)
+def create_warning(data: schemas.WarningCreateRequest, db: Database):
+    require_guild(db, data.guild_id)
+    return crud.create_warning(db, **data.model_dump())
+
+
+@router.post("/events")
+def event(data: schemas.Event, db: Database):
+    require_guild(db, data.guild_id)
+    details = data.details if data.action == "cleared" else (
+        f"{data.user_name} ({data.user_id}) — {data.details}"
     )
+    crud.add_audit_entry(db, data.guild_id, EVENT_ACTIONS[data.action], details, data.moderator_id)
+    return {"ok": True}
+
+
+@router.post("/members/sync")
+def sync_members(data: schemas.MembersSync, db: Database):
+    require_guild(db, data.guild_id)
+    return crud.sync_members(db, **data.model_dump())
+
+
+@router.post("/members/join")
+def join(data: schemas.MemberJoin, db: Database):
+    require_guild(db, data.guild_id)
+    return crud.join_member(db, **data.model_dump())
+
+
+@router.post("/members/leave")
+def leave(data: schemas.MemberLeave, db: Database):
+    require_guild(db, data.guild_id)
+    return crud.leave_member(db, **data.model_dump())
+
+
+@router.post("/tickets")
+def create_ticket(data: schemas.TicketCreate, db: Database):
+    require_guild(db, data.guild_id)
+    return crud.create_ticket(db, **data.model_dump())
+
+
+@router.post("/tickets/{ticket_id}/close")
+def close_ticket(ticket_id: int, data: schemas.TicketClose, db: Database):
+    require_guild(db, data.guild_id)
+    result = crud.close_ticket(db, data.guild_id, ticket_id, data.closed_by)
+    if result is None:
+        raise HTTPException(404, "Ticket not found")
     return result
 
 
-@router.get("/guilds/{guild_id}/warnings")
-def get_guild_warnings(
-    guild_id: str,
-    user_id: str | None = Query(default=None),
-    limit: int = Query(default=20, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
-    db: Session = Depends(get_db),
-):
-    guild = crud.get_guild(db, guild_id)
-    if not guild:
-        raise HTTPException(status_code=404, detail="Guild not found")
+@router.get("/tickets/pending")
+def pending(db: Database):
+    return crud.pending_tickets(db)
 
-    return crud.list_warnings(
-        db,
-        guild_id=guild_id,
-        user_id=user_id,
-        limit=limit,
-        offset=offset,
-    )
+
+@router.post("/tickets/{ticket_id}/acked")
+def acknowledge(ticket_id: int, data: schemas.GuildRequest, db: Database):
+    result = crud.ack_ticket(db, data.guild_id, ticket_id)
+    if result is None:
+        raise HTTPException(404, "Ticket not found")
+    return result
