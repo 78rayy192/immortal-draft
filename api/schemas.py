@@ -1,3 +1,6 @@
+from datetime import datetime
+from typing import Literal
+
 import re
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -63,7 +66,7 @@ class WarningCreateRequest(BaseModel):
     user_id: str
     user_name: str
     moderator_id: str
-    reason: str = Field(min_length=1)
+    reason: str = Field(min_length=1, max_length=300)
 
 
 class WarningCreateResponse(BaseModel):
@@ -79,3 +82,44 @@ class WarningResponse(BaseModel):
     moderator_id: str
     reason: str
     created_at: str | None = None
+
+
+class GuildRequest(BaseModel):
+    guild_id: str
+
+
+class MemberData(BaseModel):
+    user_id: str
+    user_name: str
+    joined_at: datetime | None = None
+
+
+class MemberJoin(MemberData, GuildRequest):
+    pass
+
+
+class MemberLeave(GuildRequest):
+    user_id: str
+
+
+class MembersSync(GuildRequest):
+    members: list[MemberData]
+
+
+class Event(GuildRequest):
+    action: Literal["kick", "ban", "unban", "cleared"]
+    user_id: str
+    user_name: str
+    moderator_id: str
+    details: str
+
+
+class TicketCreate(GuildRequest):
+    user_id: str
+    user_name: str
+    subject: str = Field(min_length=1, max_length=100)
+    channel_id: str = Field(pattern=r"^[0-9]{1,20}$")
+
+
+class TicketClose(GuildRequest):
+    closed_by: str

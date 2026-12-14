@@ -1,99 +1,124 @@
-"""HTTP-клиент к FastAPI. Внутренние роуты требуют X-Internal-Key."""
+"""Единая точка HTTP-запросов бота к API. Все запросы с X-Internal-Key."""
+from __future__ import annotations
+
 import logging
 from typing import Any
 
 import httpx
 
-from bot.config import settings
+from bot import config
 
-log = logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
+
+_HEADERS = {"X-Internal-Key": config.INTERNAL_API_KEY or ""}
 
 
-class APIClient:
-    def __init__(self, base_url: str | None = None) -> None:
-        self.base_url = (base_url or settings.API_BASE_URL).rstrip("/")
-        self._headers = {"X-Internal-Key": settings.INTERNAL_API_KEY}
+async def _request(method: str, path: str, json: Any | None = None) -> Any | None:
+    url = f"{config.API_BASE_URL.rstrip('/')}{path}"
+    try:
+        async with httpx.AsyncClient(timeout=config.HTTP_TIMEOUT_SEC) as client:
+            resp = await client.request(method, url, json=json, headers=_HEADERS)
+    except httpx.HTTPError as exc:
+        logger.warning("API недоступен: %s %s — %s", method, path, exc)
+        return None
 
-    async def _request(self, method: str, path: str, **kwargs) -> dict | None:
-        """Возвращает JSON или None при ошибке (включая 401)."""
-        url = f"{self.base_url}{path}"
-        try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
-                resp = await client.request(
-                    method, url, headers=self._headers, **kwargs
-                )
-                if resp.status_code == 401:
-                    log.error(
-                        "401 на %s %s — проверь INTERNAL_API_KEY в .env",
-                        method, path,
-                    )
-                    return None
-                resp.raise_for_status()
-                return resp.json() if resp.content else {}
-        except httpx.HTTPError as exc:
-            log.warning("API %s %s FAIL: %s", method, path, exc)
-            return None
-
-    # ---------- heartbeat ----------
-    async def send_heartbeat(self, *, guild_count: int, latency_ms: float) -> bool:
-        ok = await self._request(
-            "POST", "/api/internal/heartbeat",
-            json={
-                "status": "online",
-                "guild_count": guild_count,
-                "latency_ms": round(latency_ms, 2),
-            },
-        ) is not None
-        if ok:
-            log.info("Heartbeat OK")
-        return ok
-
-    # ---------- гильдии ----------
-    async def sync_guilds(self, guilds: list[dict[str, Any]]) -> bool:
-        ok = await self._request(
-            "POST", "/api/internal/guilds/sync",
-            json={"guilds": guilds},
-        ) is not None
-        if ok:
-            log.info("sync_guilds OK (%d)", len(guilds))
-        return ok
-
-    # ---------- warn-ы в API ----------
-    async def create_warning(
-        self,
-        *,
-        guild_id: int,
-        user_id: int,
-        user_name: str,
-        moderator_id: int,
-        reason: str,
-    ) -> dict | None:
-        """POST /api/internal/warnings → {"id": N, "total": M}"""
-        return await self._request(
-            "POST", "/api/internal/warnings",
-            json={
-                "guild_id": str(guild_id),
-                "user_id": str(user_id),
-                "user_name": user_name,
-                "moderator_id": str(moderator_id),
-                "reason": reason,
-            },
+    if resp.status_code == 401:
+        logger.warning(
+            "API вернул 401 на %s %s. Проверь INTERNAL_API_KEY.", method, path
         )
-
-    async def list_warnings(self, guild_id: int, user_id: int) -> list[dict] | None:
-        """GET /api/guilds/{guild_id}/warnings?user_id=456"""
-        result = await self._request(
-            "GET",
-            f"/api/guilds/{guild_id}/warnings?user_id={user_id}",
+        return None
+    if resp.status_code >= 400:
+        logger.warning(
+            "API вернул %s на %s %s: %s",
+            resp.status_code, method, path, resp.text[:300],
         )
-        if result is None:
-            return None
-        # ожидаем либо {"items": [...]}, либо просто список
-        if isinstance(result, list):
-            return result
-        return result.get("items", [])
+        return None
+    if resp.status_code == 204 or not resp.content:
+        return {}
+    try:
+        return resp.json()
+    except ValueError:
+        logger.warning("API вернул не-JSON на %s %s", method, path)
+        return None
 
-    # ---------- настройки гильдии ----------
-    async def fetch_settings(self, guild_id: int) -> dict[str, Any] | None:
-        """GET /api/guilds/{guild_id}/settings — тот же роут, что у сайта."""
-        return await self._request("GET", f"/api/guilds/{guild_id}/settings")
+
+# --- heartbeat / status ---
+
+async def health() -> bool:
+    data = await _request("GET", "/api/health")
+    return bool(data and data.get("ok"))
+
+
+async def send_heartbeat(status: str, guild_count: int, latency_ms: float | None) -> bool:
+    return await _request(
+        "POST",
+        "/api/internal/heartbeat",
+        {"status": status, "guild_count": guild_count, "latency_ms": latency_ms},
+    ) is not None
+
+
+# --- guilds / settings ---
+
+async def sync_guilds(guilds: list[dict]) -> bool:
+    return await _request("POST", "/api/internal/guilds/sync", {"guilds": guilds}) is not None
+
+
+async def get_settings(guild_id: str) -> dict | None:
+    return await _request("GET", f"/api/internal/guilds/{guild_id}/settings")
+
+
+async def get_warnings(guild_id: str, user_id: str) -> list | None:
+    return await _request(
+        "GET", f"/api/internal/guilds/{guild_id}/warnings?user_id={user_id}"
+    )
+
+# --- warnings / events ---
+
+async def create_warning(payload: dict) -> dict | None:
+    return await _request("POST", "/api/internal/warnings", payload)
+
+
+async def create_event(payload: dict) -> bool:
+    return await _request("POST", "/api/internal/events", payload) is not None
+
+
+# --- members ---
+
+async def sync_members(guild_id: str, members: list[dict]) -> bool:
+    return await _request(
+        "POST", "/api/internal/members/sync", {"guild_id": guild_id, "members": members}
+    ) is not None
+
+
+async def member_join(payload: dict) -> bool:
+    return await _request("POST", "/api/internal/members/join", payload) is not None
+
+
+async def member_leave(guild_id: str, user_id: str) -> bool:
+    return await _request(
+        "POST", "/api/internal/members/leave", {"guild_id": guild_id, "user_id": user_id}
+    ) is not None
+
+
+# --- tickets ---
+
+async def create_ticket(payload: dict) -> dict | None:
+    return await _request("POST", "/api/internal/tickets", payload)
+
+
+async def close_ticket_internal(ticket_id: int, guild_id: str, closed_by: str) -> dict | None:
+    return await _request(
+        "POST",
+        f"/api/internal/tickets/{ticket_id}/close",
+        {"guild_id": guild_id, "closed_by": closed_by},
+    )
+
+
+async def pending_tickets() -> list | None:
+    return await _request("GET", "/api/internal/tickets/pending")
+
+
+async def ack_ticket(ticket_id: int, guild_id: str) -> bool:
+    return await _request(
+        "POST", f"/api/internal/tickets/{ticket_id}/acked", {"guild_id": guild_id}
+    ) is not None

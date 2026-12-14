@@ -1,3 +1,4 @@
+import { ACTION_LABELS, formatWhen } from './format'
 import type { AuditEntry } from '../../api/client'
 
 type AuditLogProps = {
@@ -5,25 +6,10 @@ type AuditLogProps = {
   state: 'idle' | 'loading' | 'ready' | 'error'
   error: string | null
   onRetry: () => void
+  onOpenAll?: () => void
 }
 
-const ACTION_LABELS: Record<string, string> = {
-  'settings.updated': 'Настройки изменены',
-  'warning.created': 'Предупреждение',
-}
-
-function formatDate(value: string) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString('ru-RU', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-export function AuditLog({ entries, state, error, onRetry }: AuditLogProps) {
+export function AuditLog({ entries, state, error, onRetry, onOpenAll }: AuditLogProps) {
   return (
     <section className="guild-panel audit">
       <div className="guild-panel__head">
@@ -31,14 +17,21 @@ export function AuditLog({ entries, state, error, onRetry }: AuditLogProps) {
           <p className="guild-panel__eyebrow">Журнал</p>
           <h2>Последние изменения</h2>
         </div>
-        <button
-          type="button"
-          className={`btn btn--ghost btn--small${state === 'loading' ? ' is-busy' : ''}`}
-          onClick={onRetry}
-          disabled={state === 'loading'}
-        >
-          Обновить
-        </button>
+        <div className="audit__actions">
+          {onOpenAll ? (
+            <button type="button" className="btn btn--ghost btn--small" onClick={onOpenAll}>
+              Весь журнал
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={`btn btn--ghost btn--small${state === 'loading' ? ' is-busy' : ''}`}
+            onClick={onRetry}
+            disabled={state === 'loading'}
+          >
+            Обновить
+          </button>
+        </div>
       </div>
 
       {state === 'error' ? (
@@ -58,7 +51,7 @@ export function AuditLog({ entries, state, error, onRetry }: AuditLogProps) {
               </span>
               <span className="audit__details">{entry.details}</span>
               <span className="audit__meta">
-                {entry.actor} · {formatDate(entry.created_at)}
+                {entry.actor} · {formatWhen(entry.created_at)}
               </span>
             </li>
           ))}

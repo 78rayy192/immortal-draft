@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ModulesSection } from '../components/ModulesSection'
 import { HowToConnect } from '../components/HowToConnect'
+import { ThemeToggle } from '../components/ThemeToggle'
 
 const FEATURES = [
   {
@@ -9,15 +10,15 @@ const FEATURES = [
   },
   {
     title: 'Управление сервером',
-    text: 'Выбирай гильдию и готовься к настройкам модулей на следующих неделях.',
+    text: 'Настройка модулей, модерация и журнал действий в удобном дашборде.',
   },
   {
     title: 'Discord-бот',
     text: 'Быстрые slash-команды вроде /ping и heartbeat в API.',
   },
   {
-    title: 'Один стек на команду',
-    text: 'Сайт, API и бот связаны по HTTP — каждый делает свою зону.',
+    title: 'Поддержка участников',
+    text: 'Принимай обращения в приватных каналах и закрывай тикеты прямо с сайта.',
   },
 ]
 
@@ -31,17 +32,20 @@ export function LandingPage() {
           <span className="landing__mark" aria-hidden />
           <span>Immortal Draft</span>
         </Link>
-        <Link className="btn btn--ghost" to="/dashboard">
-          Дашборд
-        </Link>
+        <div className="landing__actions">
+          <ThemeToggle />
+          <Link className="btn btn--ghost" to="/dashboard">
+            Дашборд
+          </Link>
+        </div>
       </header>
 
       <section className="landing__hero">
         <p className="landing__kicker">Discord · API · Dashboard</p>
         <h1 className="landing__title">Immortal Draft</h1>
         <p className="landing__lead">
-          Скелет продукта для Discord-сервера: сайт, API и бот в одной связке.
-          Смотри статусы, выбирай гильдию, расти модулями по неделям.
+          Настрой своего Discord-бота с сайта.
+          Модерация, приветствие, журнал и тикеты — всё в одном месте.
         </p>
         <div className="landing__cta">
           <Link className="btn btn--accent" to="/dashboard">
@@ -56,7 +60,7 @@ export function LandingPage() {
       <section className="landing__features" id="features">
         <div className="landing__features-head">
           <p className="landing__kicker">Возможности</p>
-          <h2>Что уже заложено в основу</h2>
+          <h2>Управление сервером</h2>
         </div>
         <div className="landing__grid">
           {FEATURES.map((item) => (
@@ -69,12 +73,11 @@ export function LandingPage() {
       </section>
 
       <ModulesSection />
-      
+
       <HowToConnect />
 
       <footer className="landing__footer">
         <p>© {new Date().getFullYear()} Immortal Draft</p>
-        <p className="landing__footer-muted">Неделя 1 · командный старт</p>
       </footer>
     </div>
   )

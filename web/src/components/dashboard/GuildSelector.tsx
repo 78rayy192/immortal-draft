@@ -39,7 +39,7 @@ export function GuildSelector({
           onChange={(event) => onChange(event.target.value)}
         >
           {guilds.length === 0 ? (
-            <option value="">Нет серверов</option>
+            <option value="">Бот ещё не на одном сервере</option>
           ) : (
             guilds.map((guild) => (
               <option key={String(guild.id)} value={String(guild.id)}>

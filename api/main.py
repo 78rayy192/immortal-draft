@@ -5,8 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from api.config import CORS_ORIGINS
 from api.db_init import init_db
-from api.routes import internal_router, router
-from api.routers_db import router as db_router
+from api.routers import internal_router, router
+from api.auth import router as auth_router
 
 
 @asynccontextmanager
@@ -26,5 +26,5 @@ app.add_middleware(
 )
 
 app.include_router(router)
-app.include_router(db_router)
+app.include_router(auth_router)
 app.include_router(internal_router)

@@ -1,3 +1,5 @@
+import emblem from '../../assets/emblem.png'
+
 type NavItem = {
   id: string
   label: string
@@ -6,6 +8,10 @@ type NavItem = {
 const NAV: NavItem[] = [
   { id: 'overview', label: 'Обзор' },
   { id: 'settings', label: 'Настройки' },
+  { id: 'warnings', label: 'Предупреждения' },
+  { id: 'members', label: 'Участники' },
+  { id: 'journal', label: 'Журнал' },
+  { id: 'tickets', label: 'Тикеты' },
 ]
 
 type SidebarProps = {
@@ -17,9 +23,7 @@ export function Sidebar({ active, onNavigate }: SidebarProps) {
   return (
     <aside className="sidebar">
       <div className="sidebar__brand">
-        <span className="sidebar__mark" aria-hidden>
-          <span className="sidebar__mark-core" />
-        </span>
+        <img className="sidebar__mark" src={emblem} alt="" />
         <div>
           <p className="sidebar__title">Immortal Draft</p>
           <p className="sidebar__subtitle">Control panel</p>
@@ -43,7 +47,7 @@ export function Sidebar({ active, onNavigate }: SidebarProps) {
       </nav>
 
       <div className="sidebar__foot">
-        <p>Local · week 2</p>
+        <p>Local</p>
       </div>
     </aside>
   )
