@@ -1,9 +1,46 @@
-from datetime import datetime
-from typing import Literal
-
 import re
+from datetime import datetime
+from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class Ok(BaseModel):
+    ok: bool
+
+
+class GuildsSynced(Ok):
+    upserted: int
+
+
+class ErrorResponse(BaseModel):
+    detail: str
+
+
+class AuthConfig(BaseModel):
+    required: bool
+    login_url: str | None
+
+
+class CurrentUser(BaseModel):
+    id: str = Field(min_length=1)
+    username: str = Field(min_length=1)
+    avatar: str | None = None
+
+
+class DiscordGuild(BaseModel):
+    id: str = Field(min_length=1)
+    permissions: int = Field(ge=0)
+
+
+Item = TypeVar("Item")
+
+
+class Page(BaseModel, Generic[Item]):
+    items: list[Item]
+    total: int
+    limit: int
+    offset: int
 
 
 class GuildResponse(BaseModel):
@@ -16,8 +53,8 @@ class GuildResponse(BaseModel):
 
 class HeartbeatRequest(BaseModel):
     status: str = "online"
-    guild_count: int = 0
-    latency_ms: float | None = None
+    guild_count: int = Field(default=0, ge=0)
+    latency_ms: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
 
 class BotStatusResponse(BaseModel):
@@ -51,10 +88,30 @@ class GuildSettingsUpdate(BaseModel):
         return value
 
 
+class GuildSettingsResponse(BaseModel):
+    guild_id: str
+    moderation_enabled: bool
+    welcome_enabled: bool
+    welcome_channel_id: str | None
+    welcome_message: str
+    log_channel_id: str | None
+    tickets_enabled: bool
+    ticket_category_id: str | None
+    updated_at: datetime | None
+
+
+class AuditEntry(BaseModel):
+    id: int
+    action: str
+    details: str | None
+    actor: str
+    created_at: datetime
+
+
 class GuildSyncItem(BaseModel):
     id: str
     name: str
-    member_count: int = 0
+    member_count: int = Field(default=0, ge=0)
 
 
 class GuildsSyncRequest(BaseModel):
@@ -81,7 +138,7 @@ class WarningResponse(BaseModel):
     user_name: str
     moderator_id: str
     reason: str
-    created_at: str | None = None
+    created_at: datetime
 
 
 class GuildRequest(BaseModel):
@@ -96,6 +153,10 @@ class MemberData(BaseModel):
 
 class MemberJoin(MemberData, GuildRequest):
     pass
+
+
+class MemberResponse(MemberData):
+    warning_count: int
 
 
 class MemberLeave(GuildRequest):
@@ -123,3 +184,15 @@ class TicketCreate(GuildRequest):
 
 class TicketClose(GuildRequest):
     closed_by: str
+
+
+class TicketResponse(GuildRequest):
+    id: int
+    user_id: str
+    user_name: str
+    subject: str
+    status: Literal["open", "closed"]
+    channel_id: str | None
+    created_at: datetime
+    closed_at: datetime | None
+    closed_by: str | None

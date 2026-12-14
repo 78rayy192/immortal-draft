@@ -2,20 +2,27 @@ import secrets
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.security import APIKeyHeader
+from pydantic import TypeAdapter
 from sqlalchemy.orm import Session
 
-from api import config, crud
+from api import config, crud, schemas
 from api.database import get_db
 from api.models import UserSession
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", tags=["Вход через Discord"])
 DISCORD_API = "https://discord.com/api/v10"
+SESSION_SECONDS = 7 * 86400
+NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+OAUTH_DISABLED = {503: {"model": schemas.ErrorResponse, "description": "OAuth не настроен"}}
+LOGIN_ERROR = {401: {"model": schemas.ErrorResponse, "description": "Нужен вход через Discord"}}
+internal_key = APIKeyHeader(name="X-Internal-Key", scheme_name="InternalKey", auto_error=False)
 
 
 async def require_internal_api_key(
-    x_internal_key: str | None = Header(default=None, alias="X-Internal-Key"),
+    x_internal_key: str | None = Depends(internal_key),
 ) -> None:
     if not config.INTERNAL_API_KEY or not x_internal_key or not secrets.compare_digest(
         x_internal_key.encode(), config.INTERNAL_API_KEY.encode()
@@ -57,7 +64,7 @@ def check_access(
     require_guild(db, guild_id)
 
 
-@router.get("/auth/config")
+@router.get("/auth/config", response_model=schemas.AuthConfig)
 def auth_config():
     required = login_required()
     return {"required": required, "login_url": "/api/auth/discord/login" if required else None}
@@ -68,7 +75,10 @@ def ensure_configured():
         raise HTTPException(503, "Discord login is not configured")
 
 
-@router.get("/auth/discord/login")
+@router.get(
+    "/auth/discord/login", status_code=307, response_class=RedirectResponse,
+    responses={307: {"description": "Перенаправление в Discord"}, **OAUTH_DISABLED},
+)
 def login():
     ensure_configured()
     state = secrets.token_urlsafe(32)
@@ -79,13 +89,13 @@ def login():
         "scope": "identify guilds",
         "state": state,
     })
-    response = RedirectResponse(f"https://discord.com/oauth2/authorize?{query}")
+    response = RedirectResponse(f"https://discord.com/oauth2/authorize?{query}", headers=NO_STORE)
     response.set_cookie("id_state", state, max_age=300, httponly=True, samesite="lax",
                         secure=config.DISCORD_REDIRECT_URI.startswith("https://"))
     return response
 
 
-def discord_identity(code: str) -> tuple[dict, list[str]]:
+def discord_identity(code: str) -> tuple[schemas.CurrentUser, list[str]]:
     with httpx.Client(timeout=5.0) as client:
         token = client.post("https://discord.com/api/oauth2/token", data={
             "client_id": config.DISCORD_CLIENT_ID,
@@ -95,45 +105,76 @@ def discord_identity(code: str) -> tuple[dict, list[str]]:
             "redirect_uri": config.DISCORD_REDIRECT_URI,
         })
         token.raise_for_status()
-        headers = {"Authorization": "Bearer " + token.json()["access_token"]}
+        access_token = token.json()["access_token"]
+        if not isinstance(access_token, str) or not access_token:
+            raise ValueError("Missing Discord access token")
+        headers = {"Authorization": "Bearer " + access_token}
         user = client.get(f"{DISCORD_API}/users/@me", headers=headers)
         user.raise_for_status()
         guilds = client.get(f"{DISCORD_API}/users/@me/guilds", headers=headers, params={"limit": 200})
         guilds.raise_for_status()
-        ids = [g["id"] for g in guilds.json() if int(g["permissions"]) & 0x20]
-        return user.json(), ids
+        memberships = TypeAdapter(list[schemas.DiscordGuild]).validate_json(guilds.content)
+        ids = [g.id for g in memberships if g.permissions & 0x20]
+        return schemas.CurrentUser.model_validate_json(user.content), ids
 
 
-@router.get("/auth/discord/callback")
+@router.get(
+    "/auth/discord/callback", status_code=303, response_class=RedirectResponse,
+    responses={
+        303: {"description": "Сессия создана, переход в дашборд"},
+        400: {"model": schemas.ErrorResponse, "description": "Отмена входа или неверный state"},
+        502: {"model": schemas.ErrorResponse, "description": "Ошибка ответа Discord"},
+        **OAUTH_DISABLED,
+    },
+)
 def callback(
-    code: str, state: str, id_state: str | None = Cookie(None),
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+    iss: str | None = None,
+    id_state: str | None = Cookie(None),
+    id_session: str | None = Cookie(None),
     db: Session = Depends(get_db),
 ):
     ensure_configured()
-    if not id_state or not secrets.compare_digest(id_state.encode(), state.encode()):
-        raise HTTPException(400, "Invalid OAuth state")
+    if not state or not id_state or not secrets.compare_digest(id_state.encode(), state.encode()):
+        raise HTTPException(400, "Invalid OAuth state", headers=NO_STORE)
+    if iss is not None and iss != "https://discord.com":
+        raise HTTPException(400, "Invalid OAuth issuer", headers=NO_STORE)
+
+    def failure(status: int, detail: str):
+        response = JSONResponse({"detail": detail}, status_code=status, headers=NO_STORE)
+        response.delete_cookie("id_state")
+        return response
+
+    if error:
+        return failure(400, "Discord login cancelled" if error == "access_denied" else "Discord login failed")
+    if not code:
+        return failure(400, "Missing OAuth code")
     try:
         user, ids = discord_identity(code)
-        user_id, username = user["id"], user["username"]
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        raise HTTPException(502, "Discord login failed") from None
+        return failure(502, "Discord login failed")
     crud.delete_expired_sessions(db)
-    session = crud.create_session(db, user_id, username, user.get("avatar"), ids)
-    response = RedirectResponse(config.DASHBOARD_URL, status_code=303)
+    session = crud.create_session(db, user.id, user.username, user.avatar, ids)
+    if id_session:
+        crud.delete_session(db, id_session)
+    response = RedirectResponse(config.DASHBOARD_URL, status_code=303, headers=NO_STORE)
     response.delete_cookie("id_state")
-    response.set_cookie("id_session", session.token, max_age=7 * 86400, httponly=True,
+    response.set_cookie("id_session", session.token, max_age=SESSION_SECONDS, httponly=True,
                         secure=config.DISCORD_REDIRECT_URI.startswith("https://"), samesite="lax")
     return response
 
 
-@router.get("/me")
-def me(session: UserSession | None = Depends(dashboard_session)):
+@router.get("/me", response_model=schemas.CurrentUser, responses=LOGIN_ERROR)
+def me(response: Response, session: UserSession | None = Depends(dashboard_session)):
     if session is None:
         raise HTTPException(401, "Login required")
+    response.headers["Cache-Control"] = "no-store"
     return {"id": session.user_id, "username": session.username, "avatar": session.avatar}
 
 
-@router.post("/auth/logout")
+@router.post("/auth/logout", response_model=schemas.Ok, responses=LOGIN_ERROR)
 def logout(response: Response, session: UserSession | None = Depends(dashboard_session),
            db: Session = Depends(get_db)):
     if session:
