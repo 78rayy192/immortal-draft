@@ -158,22 +158,12 @@ p {
 }
 
 .sidebar__mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(145deg, rgba(225, 6, 0, 0.35), rgba(225, 6, 0, 0.05));
-  border: 1px solid rgba(225, 6, 0, 0.45);
-  box-shadow: 0 0 24px rgba(225, 6, 0, 0.25);
-}
-
-.sidebar__mark-core {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--accent);
-  box-shadow: 0 0 12px rgba(225, 6, 0, 0.8);
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  flex: none;
+  background: none;
+  border: 0;
 }
 
 .sidebar__title {
@@ -313,7 +303,12 @@ p {
 .status-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: 1rem;
+}
+
+.status-grid > .reveal {
+  display: flex;
 }
 
 .status-card,
@@ -330,7 +325,11 @@ p {
 }
 
 .status-card {
-  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 196px;
   transition: border-color 0.25s ease, transform 0.25s ease;
 }
 
@@ -422,8 +421,10 @@ p {
 
 .status-card__meta {
   margin: 0;
+  margin-top: auto;
   display: grid;
   gap: 0.45rem;
+  min-height: 4.4rem;
 }
 
 .status-card__meta-row {
@@ -814,6 +815,90 @@ p {
 
 .audit__empty--error {
   color: var(--bad);
+}
+
+.audit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.dashboard__user {
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+.filters__field {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.data-section__empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.data-section__empty--error {
+  color: var(--bad);
+}
+
+.data-section__scroll {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.7rem 0.55rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.data-table th {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.data-table td {
+  word-break: break-word;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.7rem;
+  margin-top: 0.9rem;
+}
+
+.pager__label {
+  color: var(--muted);
+  font-size: 0.85rem;
+  min-width: 7rem;
+  text-align: center;
+}
+
+.tickets-wrap {
+  display: grid;
+  gap: 0.7rem;
 }
 
 .reveal {
